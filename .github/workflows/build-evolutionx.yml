@@ -15,7 +15,7 @@ on:
       DEVICE_TREE_URL:
         description: 'DEVICE_TREE_URL'
         required: true
-        default: 'https://github.com/Evolution-X-Devices/device_oneplus_hotdog.git'
+        default: 'https://github.com/Evolution-XYZ-Devices/device_oneplus_hotdog.git'
       DEVICE_TREE_BRANCH:
         description: 'DEVICE_TREE_BRANCH'
         required: true
@@ -27,11 +27,39 @@ on:
       COMMON_TREE_URL:
         description: 'COMMON_TREE_URL (if no common tree, leave blank)'
         required: false
-        default: 'https://github.com/Evolution-X-Devices/device_oneplus_sm8150-common.git'
+        default: 'https://github.com/Evolution-XYZ-Devices/device_oneplus_sm8150-common.git'
+      COMMON_TREE_BRANCH:
+        description: 'COMMON_TREE_BRANCH (if no common tree, leave blank)'
+        required: false
+        default: 'cnb'
       COMMON_PATH:
         description: 'COMMON_PATH (if no common tree, leave blank)'
         required: false
         default: 'device/oneplus/sm8150-common'
+      VENDOR_TREE_URL:
+        description: 'VENDOR_TREE_URL (if no vendor tree, leave blank)'
+        required: false
+        default: 'https://github.com/Evolution-XYZ-Devices/vendor_oneplus_hotdog.git'
+      VENDOR_TREE_BRANCH:
+        description: 'VENDOR_TREE_BRANCH (if no vendor tree, leave blank)'
+        required: false
+        default: 'cnb'
+      VENDOR_PATH:
+        description: 'VENDOR_PATH (if no vendor tree, leave blank)'
+        required: false
+        default: 'vendor/oneplus/hotdog'
+      COMMON_VENDOR_TREE_URL:
+        description: 'COMMON_VENDOR_TREE_URL (if no common vendor tree, leave blank)'
+        required: false
+        default: 'https://github.com/Evolution-XYZ-Devices/vendor_oneplus_sm8150-common.git'
+      COMMON_VENDOR_TREE_BRANCH:
+        description: 'COMMON_VENDOR_TREE_BRANCH (if no common vendor tree, leave blank)'
+        required: false
+        default: 'cnb'
+      COMMON_VENDOR_PATH:
+        description: 'COMMON_VENDOR_PATH (if no common vendor tree, leave blank)'
+        required: false
+        default: 'vendor/oneplus/sm8150-common'
       DEVICE_NAME:
         description: 'DEVICE_NAME'
         required: true
@@ -39,7 +67,7 @@ on:
       MAKEFILE_NAME:
         description: 'MAKEFILE_NAME'
         required: true
-        default: 'evolution_hotdog'
+        default: 'lineage_hotdog-cp4a-user'
 
 jobs:
   build-evolutionx:
@@ -119,7 +147,25 @@ jobs:
         && github.event.inputs.COMMON_PATH != ''
       run: |
         cd ${{ steps.pwd.outputs.workspace-folder }}/evolution/
-        git clone ${{ github.event.inputs.COMMON_TREE_URL }} -b ${{ github.event.inputs.DEVICE_TREE_BRANCH }} ./${{ github.event.inputs.COMMON_PATH }}
+        git clone ${{ github.event.inputs.COMMON_TREE_URL }} -b ${{ github.event.inputs.COMMON_TREE_BRANCH }} ./${{ github.event.inputs.COMMON_PATH }}
+      working-directory: ${{ steps.pwd.outputs.workspace-folder }}
+
+    - name: Clone vendor tree
+      if: |
+        github.event.inputs.VENDOR_TREE_URL != ''
+        && github.event.inputs.VENDOR_PATH != ''
+      run: |
+        cd ${{ steps.pwd.outputs.workspace-folder }}/evolution/
+        git clone ${{ github.event.inputs.VENDOR_TREE_URL }} -b ${{ github.event.inputs.VENDOR_TREE_BRANCH }} ./${{ github.event.inputs.VENDOR_PATH }}
+      working-directory: ${{ steps.pwd.outputs.workspace-folder }}
+
+    - name: Clone common vendor tree
+      if: |
+        github.event.inputs.COMMON_VENDOR_TREE_URL != ''
+        && github.event.inputs.COMMON_VENDOR_PATH != ''
+      run: |
+        cd ${{ steps.pwd.outputs.workspace-folder }}/evolution/
+        git clone ${{ github.event.inputs.COMMON_VENDOR_TREE_URL }} -b ${{ github.event.inputs.COMMON_VENDOR_TREE_BRANCH }} ./${{ github.event.inputs.COMMON_VENDOR_PATH }}
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Set Swap Space
@@ -135,7 +181,7 @@ jobs:
         export CCACHE_DIR=${{ steps.pwd.outputs.workspace-folder }}/ccache/
         ccache -M 10G
         lunch ${{ github.event.inputs.MAKEFILE_NAME }}
-        m otapackage
+        m evolution
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
       continue-on-error: true
 
