@@ -60,6 +60,17 @@ jobs:
     - name: Cleanup
       uses: rokibhasansagar/slimhub_actions@main
 
+    - name: Free disk space
+      uses: jlumbroso/free-disk-space@main
+      with:
+        android: true
+        dotnet: true
+        haskell: true
+        large-packages: true
+        docker-images: true
+        tool-cache: false
+        swap-storage: false
+
     - name: Initialize workspace
       run: |
         mkdir workspace
@@ -82,7 +93,8 @@ jobs:
         mkdir ${{ steps.pwd.outputs.workspace-folder }}/ccache
         export USE_CCACHE=1
         export CCACHE_DIR=${{ steps.pwd.outputs.workspace-folder }}/ccache/
-        ccache -M 50G
+        ccache -M 10G
+        df -h
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Clone and sync Evolution X sources
@@ -90,8 +102,9 @@ jobs:
         cd ${{ steps.pwd.outputs.workspace-folder }}
         mkdir evolution
         cd evolution
-        repo init -u ${{ github.event.inputs.SYNC_URL }} -b ${{ github.event.inputs.MANIFEST_BRANCH }} --git-lfs
-        repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
+        repo init -u ${{ github.event.inputs.SYNC_URL }} -b ${{ github.event.inputs.MANIFEST_BRANCH }} --depth=1
+        repo sync -c --depth=1 -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
+        df -h
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Clone device tree
@@ -102,8 +115,8 @@ jobs:
 
     - name: Clone common tree
       if: |
-        github.event.inputs.COMMON_TREE_URL != null
-        && github.event.inputs.COMMON_PATH != null
+        github.event.inputs.COMMON_TREE_URL != ''
+        && github.event.inputs.COMMON_PATH != ''
       run: |
         cd ${{ steps.pwd.outputs.workspace-folder }}/evolution/
         git clone ${{ github.event.inputs.COMMON_TREE_URL }} -b ${{ github.event.inputs.DEVICE_TREE_BRANCH }} ./${{ github.event.inputs.COMMON_PATH }}
@@ -112,7 +125,7 @@ jobs:
     - name: Set Swap Space
       uses: pierotofy/set-swap-space@master
       with:
-        swap-size-gb: 12
+        swap-size-gb: 8
 
     - name: Build Evolution X ROM
       run: |
@@ -120,7 +133,7 @@ jobs:
         . build/envsetup.sh
         export USE_CCACHE=1
         export CCACHE_DIR=${{ steps.pwd.outputs.workspace-folder }}/ccache/
-        ccache -M 50G
+        ccache -M 10G
         lunch ${{ github.event.inputs.MAKEFILE_NAME }}
         m otapackage
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
