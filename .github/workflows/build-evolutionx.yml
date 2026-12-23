@@ -68,10 +68,18 @@ on:
         description: 'MAKEFILE_NAME'
         required: true
         default: 'lineage_hotdog-cp4a-user'
+      RUNNER:
+        description: 'RUNNER (ubuntu-latest or self-hosted)'
+        required: true
+        default: 'ubuntu-latest'
+      BUILD_JOBS:
+        description: 'BUILD_JOBS (lower this on low-RAM machines)'
+        required: true
+        default: '4'
 
 jobs:
   build-evolutionx:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.inputs.RUNNER }}
     permissions:
       contents: write
     steps:
@@ -86,9 +94,11 @@ jobs:
         exit 1
 
     - name: Cleanup
+      if: runner.environment == 'github-hosted'
       uses: rokibhasansagar/slimhub_actions@main
 
     - name: Free disk space
+      if: runner.environment == 'github-hosted'
       uses: jlumbroso/free-disk-space@main
       with:
         android: true
@@ -115,10 +125,17 @@ jobs:
     - name: Prepare the build environment
       run: |
         cd ${{ steps.pwd.outputs.workspace-folder }}
-        sudo apt install git aria2 ccache -y
-        sudo curl --create-dirs -L -o /usr/local/bin/repo -O -L https://storage.googleapis.com/git-repo-downloads/repo
-        sudo chmod a+rx /usr/local/bin/repo
-        mkdir ${{ steps.pwd.outputs.workspace-folder }}/ccache
+        if [ "${{ runner.environment }}" = "github-hosted" ]; then
+          sudo apt install git aria2 ccache -y
+          sudo curl --create-dirs -L -o /usr/local/bin/repo -O -L https://storage.googleapis.com/git-repo-downloads/repo
+          sudo chmod a+rx /usr/local/bin/repo
+        else
+          command -v repo || { echo "repo not found; install it first"; exit 1; }
+          command -v git >/dev/null || { echo "git not found"; exit 1; }
+          command -v ccache >/dev/null || { echo "ccache not found"; exit 1; }
+          command -v aria2c >/dev/null || { echo "aria2 not found"; exit 1; }
+        fi
+        mkdir -p ${{ steps.pwd.outputs.workspace-folder }}/ccache
         export USE_CCACHE=1
         export CCACHE_DIR=${{ steps.pwd.outputs.workspace-folder }}/ccache/
         ccache -M 10G
@@ -169,6 +186,7 @@ jobs:
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Set Swap Space
+      if: runner.environment == 'github-hosted'
       uses: pierotofy/set-swap-space@master
       with:
         swap-size-gb: 8
@@ -181,7 +199,7 @@ jobs:
         export CCACHE_DIR=${{ steps.pwd.outputs.workspace-folder }}/ccache/
         ccache -M 10G
         lunch ${{ github.event.inputs.MAKEFILE_NAME }}
-        m evolution
+        m evolution -j${{ github.event.inputs.BUILD_JOBS }}
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
       continue-on-error: true
 
